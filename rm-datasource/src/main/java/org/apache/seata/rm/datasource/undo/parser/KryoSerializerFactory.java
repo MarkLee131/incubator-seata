@@ -48,7 +48,7 @@ public class KryoSerializerFactory {
         public Kryo create() {
             Kryo kryo = new Kryo();
             kryo.setReferences(true);
-            kryo.setRegistrationRequired(false);
+            kryo.setRegistrationRequired(true);
 
             for (Map.Entry<Class, Serializer> entry : TYPE_MAP.entrySet()) {
                 kryo.register(entry.getKey(), entry.getValue());
