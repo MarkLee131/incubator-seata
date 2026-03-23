@@ -29,6 +29,8 @@ import java.io.IOException;
  */
 public class ZstdUtil {
 
+    private static final int MAX_DECOMPRESSED_SIZE = 64 * 1024 * 1024;
+
     public static byte[] compress(byte[] bytes) {
         if (bytes == null) {
             throw new NullPointerException("bytes is null");
@@ -46,7 +48,12 @@ public class ZstdUtil {
                 ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
             int len;
+            int totalBytesWritten = 0;
             while ((len = zis.read(buffer)) > 0) {
+                totalBytesWritten += len;
+                if (totalBytesWritten > MAX_DECOMPRESSED_SIZE) {
+                    throw new RuntimeException("Decompressed data exceeds maximum allowed size");
+                }
                 baos.write(buffer, 0, len);
             }
             return baos.toByteArray();

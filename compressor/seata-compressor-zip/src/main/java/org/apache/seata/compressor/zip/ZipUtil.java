@@ -30,6 +30,7 @@ import java.util.zip.ZipOutputStream;
 public class ZipUtil {
 
     private static final int BUFFER_SIZE = 8192;
+    private static final int MAX_DECOMPRESSED_SIZE = 64 * 1024 * 1024;
 
     public static byte[] compress(byte[] bytes) {
         if (bytes == null) {
@@ -55,9 +56,14 @@ public class ZipUtil {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {
             byte[] buffer = new byte[BUFFER_SIZE];
+            int totalBytesWritten = 0;
             while (zip.getNextEntry() != null) {
                 int n;
                 while ((n = zip.read(buffer)) > -1) {
+                    totalBytesWritten += n;
+                    if (totalBytesWritten > MAX_DECOMPRESSED_SIZE) {
+                        throw new RuntimeException("Decompressed data exceeds maximum allowed size");
+                    }
                     out.write(buffer, 0, n);
                 }
             }

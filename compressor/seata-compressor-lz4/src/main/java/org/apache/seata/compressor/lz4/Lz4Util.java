@@ -32,6 +32,7 @@ import java.io.IOException;
 public class Lz4Util {
     private static final Logger LOGGER = LoggerFactory.getLogger(Lz4Util.class);
     private static final int ARRAY_SIZE = 1024;
+    private static final int MAX_DECOMPRESSED_SIZE = 64 * 1024 * 1024;
 
     public static byte[] compress(byte[] bytes) {
         if (bytes == null) {
@@ -55,8 +56,13 @@ public class Lz4Util {
         ByteArrayInputStream inputStream = new ByteArrayInputStream(bytes);
         try (LZ4FrameInputStream decompressedInputStream = new LZ4FrameInputStream(inputStream)) {
             int count;
+            int totalBytesWritten = 0;
             byte[] buffer = new byte[ARRAY_SIZE];
             while ((count = decompressedInputStream.read(buffer)) != -1) {
+                totalBytesWritten += count;
+                if (totalBytesWritten > MAX_DECOMPRESSED_SIZE) {
+                    throw new RuntimeException("Decompressed data exceeds maximum allowed size");
+                }
                 outputStream.write(buffer, 0, count);
             }
         } catch (IOException e) {

@@ -26,6 +26,7 @@ public class DeflaterUtil {
     private DeflaterUtil() {}
 
     private static final int BUFFER_SIZE = 8192;
+    private static final int MAX_DECOMPRESSED_SIZE = 64 * 1024 * 1024;
 
     public static byte[] compress(byte[] bytes) {
         if (bytes == null) {
@@ -53,6 +54,7 @@ public class DeflaterUtil {
             throw new NullPointerException("bytes is null");
         }
         int length = 0;
+        int totalBytesWritten = 0;
         Inflater inflater = new Inflater();
         inflater.setInput(bytes);
         byte[] outputBytes = new byte[BUFFER_SIZE];
@@ -61,6 +63,10 @@ public class DeflaterUtil {
                 length = inflater.inflate(outputBytes);
                 if (length == 0) {
                     break;
+                }
+                totalBytesWritten += length;
+                if (totalBytesWritten > MAX_DECOMPRESSED_SIZE) {
+                    throw new RuntimeException("Decompressed data exceeds maximum allowed size");
                 }
                 bos.write(outputBytes, 0, length);
             }

@@ -30,6 +30,7 @@ import java.io.IOException;
 public class BZip2Util {
 
     private static final int BUFFER_SIZE = 8192;
+    private static final int MAX_DECOMPRESSED_SIZE = 64 * 1024 * 1024;
 
     public static byte[] compress(byte[] bytes) {
         if (bytes == null) {
@@ -54,7 +55,12 @@ public class BZip2Util {
         try (CBZip2InputStream bzip2 = new CBZip2InputStream(bis)) {
             byte[] buffer = new byte[BUFFER_SIZE];
             int n;
+            int totalBytesWritten = 0;
             while ((n = bzip2.read(buffer)) > -1) {
+                totalBytesWritten += n;
+                if (totalBytesWritten > MAX_DECOMPRESSED_SIZE) {
+                    throw new RuntimeException("Decompressed data exceeds maximum allowed size");
+                }
                 out.write(buffer, 0, n);
             }
             return out.toByteArray();
