@@ -52,7 +52,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -212,6 +214,7 @@ public class NamingManager {
             }
             NamingServerNode node = filteredNodes.get(0);
             String controlHost = node.getControl().getHost();
+            validateTargetAddress(controlHost);
             int controlPort = node.getControl().getPort();
             String httpUrl = NamingServerConstants.HTTP_PREFIX
                     + controlHost
@@ -246,6 +249,7 @@ public class NamingManager {
     public Result<String> removeGroup(Unit unit, String vGroup, String clusterName, String namespace, String unitName) {
         if (unit != null && !CollectionUtils.isEmpty(unit.getNamingInstanceList())) {
             Node node = unit.getNamingInstanceList().get(0);
+            validateTargetAddress(node.getControl().getHost());
             String httpUrl = NamingServerConstants.HTTP_PREFIX
                     + node.getControl().getHost()
                     + NamingServerConstants.IP_PORT_SPLIT_CHAR
@@ -646,5 +650,19 @@ public class NamingManager {
         }));
 
         return new NamespaceData(clustersMap, vgroupsMap, clusterVgroupsMap);
+    }
+
+    private void validateTargetAddress(String host) {
+        try {
+            InetAddress address = InetAddress.getByName(host);
+            if (address.isLoopbackAddress()) {
+                throw new IllegalArgumentException("Request to loopback address is not allowed: " + host);
+            }
+            if (address.isLinkLocalAddress()) {
+                throw new IllegalArgumentException("Request to link-local address is not allowed: " + host);
+            }
+        } catch (UnknownHostException e) {
+            throw new IllegalArgumentException("Unable to resolve host: " + host, e);
+        }
     }
 }
