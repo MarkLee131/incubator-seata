@@ -33,6 +33,8 @@ public class HessianSerializerFactory extends SerializerFactory {
         registerAllowTypes();
         // register deny types
         registerDenyTypes();
+        // deny all other classes to prevent fallthrough to Hessian's built-in static allow list
+        super.getClassFactory().deny("*");
     }
 
     public static SerializerFactory getInstance() {
